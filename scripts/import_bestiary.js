@@ -657,6 +657,40 @@ const CROSSOVER_SOURCES = [
   }
 ];
 
+const EXCLUDED_CLASS_COMPANIONS_PETS = new Set([
+  'Beast of the Land', 'Beast of the Sea', 'Beast of the Sky',
+  'Drake Companion', 'Steel Defender', 'Homunculus Servant',
+  'Wildfire Spirit', 'Dancing Item', 'Deck Defender',
+  'Otherworldly Steed', 'Battle Familiar', 'Vestige Companion',
+  'Reanimated Companion', 'Hound of Ill Omen', 'Parasitic Ooze',
+  'Manifested Spirit', 'Spirit of Destruction'
+]);
+
+const EXCLUDED_PLAYER_SUMMONS = new Set([
+  'Aberrant Spirit', 'Bestial Spirit', 'Celestial Spirit',
+  'Construct Spirit', 'Draconic Spirit', 'Elemental Spirit',
+  'Fey Spirit', 'Fiendish Spirit', 'Shadow Spirit',
+  'Undead Spirit', 'Reaper Spirit', 'Dinosaur Spirit',
+  'Plant Spirit', 'Giant Insect', 'Tiny Servant'
+]);
+
+function isNonHostileAllyOrSummon(c) {
+  const tags = Array.isArray(c.typeTags) ? c.typeTags.map(t => String(t).toLowerCase()) : [];
+  const name = c.name || '';
+  const source = c.source || '';
+  const hpFormula = String(c.hpFormula || '');
+  const cr = String(c.cr ?? '');
+
+  if (tags.includes('retainer') || tags.includes('companion') || tags.includes('bespoke companion') || tags.includes('crafted familiar')) return true;
+  if (/\b(retainer|companion)\b/i.test(name)) return true;
+  if (source === 'WhereEvilLives' && (/times their level/i.test(hpFormula) || /caregiver/i.test(hpFormula))) return true;
+  if (['SLW', 'SDW', 'DC'].includes(source) && /^(Expert|Warrior|Spellcaster)/i.test(name)) return true;
+  if (source === 'PKB' && /\(\d+(?:st|nd|rd|th) level\)/i.test(name)) return true;
+  if (EXCLUDED_CLASS_COMPANIONS_PETS.has(name) && (cr === '0' || cr === '—')) return true;
+  if ((EXCLUDED_PLAYER_SUMMONS.has(name) || /^Animated Object/.test(name)) && cr === '0') return true;
+  return false;
+}
+
 async function run() {
   console.log('🚀 Starting Universal Bestiary Master Import (WotC + 3PP + Crossovers)...');
   const allCreatures = [];
@@ -683,6 +717,7 @@ async function run() {
             publisher: 'Wizards of the Coast',
             sourceGroup: bookName
           });
+          if (isNonHostileAllyOrSummon(normalized)) continue;
           if (!seenIds.has(normalized.id)) {
             seenIds.add(normalized.id);
             allCreatures.push(normalized);
@@ -723,21 +758,13 @@ async function run() {
       for (const m of list) {
         if (!m.name) continue;
 
-        // Filter out MCDM Companions, Retainers and hollow WhereEvilLives _copy aliases
+        // Filter out hollow WhereEvilLives _copy references that have no actual actions or traits
         if (src.publisher === 'MCDM Productions') {
-          const isRetainerOrCompanion = (
-            (Array.isArray(m.typeTags) && (m.typeTags.includes('retainer') || m.typeTags.includes('companion'))) ||
-            (m.type && Array.isArray(m.type.tags) && m.type.tags.some(t => typeof t === 'string' && (t.toLowerCase() === 'retainer' || t.toLowerCase() === 'companion'))) ||
-            m.name.toLowerCase().includes('retainer') ||
-            m.name.toLowerCase().includes('companion')
-          );
-          if (isRetainerOrCompanion) continue;
-
-          // Also filter out hollow _copy references in WhereEvilLives that have no actual actions or traits
           if (m._copy && (!m.action || m.action.length === 0) && (!m.trait || m.trait.length === 0)) continue;
         }
 
         const normalized = normalizeCreature(m, src, fluffMap);
+        if (isNonHostileAllyOrSummon(normalized)) continue;
         if (!seenIds.has(normalized.id)) {
           seenIds.add(normalized.id);
           allCreatures.push(normalized);
@@ -775,6 +802,7 @@ async function run() {
       for (const m of list) {
         if (!m.name) continue;
         const normalized = normalizeCreature(m, src, fluffMap);
+        if (isNonHostileAllyOrSummon(normalized)) continue;
         if (!seenIds.has(normalized.id)) {
           seenIds.add(normalized.id);
           allCreatures.push(normalized);

@@ -5,10 +5,10 @@
  * Automatically invalidates when CURRENT_DATA_VERSION changes.
  */
 
-export const CURRENT_DATA_VERSION = '20261115_tactical_english_v3';
+export const CURRENT_DATA_VERSION = '20261205_hostile_only_v4';
 
 const DB_NAME = 'DND_BESTIARY_PERSISTENT_CACHE';
-const DB_VERSION = 6; // Incremented to automatically bust stale caches and load sanitized AC/HP data
+const DB_VERSION = 7; // Incremented to bust stale caches after removing 169 retainers, companions, sidekicks & player summons
 const STORE_NAME = 'bestiary_data';
 const CACHE_KEY = 'cached_indexed_creatures';
 const META_KEY = 'cache_metadata';
