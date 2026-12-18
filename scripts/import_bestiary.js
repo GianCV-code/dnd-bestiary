@@ -274,9 +274,10 @@ function formatList(val, fallback = '') {
 }
 
 function normalizeCreature(m, meta, fluffMap = null) {
-  const crRaw = m.cr ? (typeof m.cr === 'object' ? (m.cr.cr || '0') : m.cr) : '0';
-  const crNumeric = crToNumber(crRaw);
-  const xp = m.xp || CR_TO_XP[crRaw] || 0;
+  const hasCr = m.cr !== undefined && m.cr !== null;
+  const crRaw = hasCr ? (typeof m.cr === 'object' ? (m.cr.cr || m.cr.coven || m.cr.lair || '—') : String(m.cr)) : '—';
+  const crNumeric = crRaw === '—' ? 0 : crToNumber(crRaw);
+  const xp = m.xp !== undefined ? m.xp : (CR_TO_XP[crRaw] || 0);
   const acInfo = parseAc(m.ac);
   const hpInfo = parseHp(m.hp);
   const speedInfo = parseSpeed(m.speed);
